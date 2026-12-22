@@ -1,0 +1,90 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: #f4f7fb;
+  --panel: #ffffff;
+  --panel-border: #d5dde6;
+  --ink: #142033;
+  --muted: #5b6b7c;
+  --sea: #1f4e79;
+  --zscaler: #00a3e0;
+  --input: #ffffff;
+  --header: #0f2744;
+}
+
+html.dark {
+  --bg: #0b1220;
+  --panel: #121a2a;
+  --panel-border: #243247;
+  --ink: #e8eef7;
+  --muted: #9aabbd;
+  --sea: #2f7ab8;
+  --zscaler: #00a3e0;
+  --input: #0f1726;
+  --header: #07101c;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Segoe UI", system-ui, sans-serif;
+}
+
+.bg-page {
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.bg-panel {
+  background: var(--panel);
+}
+
+.border-panel-border {
+  border-color: var(--panel-border);
+}
+
+.text-ink {
+  color: var(--ink);
+}
+
+.text-muted {
+  color: var(--muted);
+}
+
+.bg-header {
+  background: var(--header);
+}
+
+.bg-sea {
+  background: var(--sea);
+}
+
+.text-sea {
+  color: var(--sea);
+}
+
+.ring-zscaler {
+  --tw-ring-color: var(--zscaler);
+}
+
+.field {
+  @apply mt-1 w-full rounded border px-2 py-1.5 text-sm;
+  background: var(--input);
+  border-color: var(--panel-border);
+  color: var(--ink);
+}
+
+.field:disabled {
+  opacity: 0.55;
+}
+
+.label {
+  @apply block text-sm;
+}
+
+.legend {
+  @apply text-sm font-medium;
+}

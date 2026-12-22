@@ -1,0 +1,151 @@
+# Mock Visage endpoints for site-validator lab tests: TCP 6100 (render) + TCP 443 (backend).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: pacs-test
+  labels:
+    app.kubernetes.io/name: visage-mock
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: visage-mock
+  namespace: pacs-test
+  labels:
+    app.kubernetes.io/name: visage-mock
+data:
+  server.py: |
+    #!/usr/bin/env python3
+    import socket
+    import threading
+
+    def handle(conn: socket.socket, name: str) -> None:
+        try:
+            conn.settimeout(5)
+            data = b""
+            try:
+                data = conn.recv(1024)
+            except TimeoutError:
+                pass
+            body = f"ok {name}\n".encode()
+            if data.startswith((b"GET", b"HEAD", b"POST", b"OPTIONS")):
+                conn.sendall(
+                    b"HTTP/1.1 200 OK\r\n"
+                    b"Content-Type: text/plain\r\n"
+                    + f"Content-Length: {len(body)}\r\n".encode()
+                    + b"Connection: close\r\n\r\n"
+                    + body
+                )
+            else:
+                conn.sendall(body)
+        finally:
+            try:
+                conn.close()
+            except OSError:
+                pass
+
+    def serve(port: int, name: str) -> None:
+        sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        sock.bind(("0.0.0.0", port))
+        sock.listen(128)
+        print(f"listening on {port} as {name}", flush=True)
+        while True:
+            conn, _addr = sock.accept()
+            threading.Thread(target=handle, args=(conn, name), daemon=True).start()
+
+    # High ports in-container so the process can run as non-root; Service maps 6100/443.
+    threading.Thread(target=serve, args=(16100, "visage-render"), daemon=True).start()
+    serve(8443, "visage-backend")
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: visage-mock
+  namespace: pacs-test
+  labels:
+    app.kubernetes.io/name: visage-mock
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: visage-mock
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: visage-mock
+    spec:
+      containers:
+        - name: mock
+          image: python:3.12-alpine
+          imagePullPolicy: IfNotPresent
+          command: ["python3", "/app/server.py"]
+          ports:
+            - name: render
+              containerPort: 16100
+              protocol: TCP
+            - name: backend
+              containerPort: 8443
+              protocol: TCP
+          volumeMounts:
+            - name: script
+              mountPath: /app
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+          readinessProbe:
+            tcpSocket:
+              port: render
+            initialDelaySeconds: 2
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket:
+              port: backend
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 25m
+              memory: 64Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 65534
+            runAsGroup: 65534
+            capabilities:
+              drop: ["ALL"]
+      volumes:
+        - name: script
+          configMap:
+            name: visage-mock
+            defaultMode: 0555
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: visage-mock
+  namespace: pacs-test
+  labels:
+    app.kubernetes.io/name: visage-mock
+  annotations:
+    # Prefer a stable lab IP from the Cilium pool (10.128.1.1-254).
+    io.cilium/lb-ipam-ips: "10.128.1.40"
+spec:
+  type: LoadBalancer
+  selector:
+    app.kubernetes.io/name: visage-mock
+  ports:
+    - name: render
+      port: 6100
+      targetPort: render
+      protocol: TCP
+    - name: backend
+      port: 443
+      targetPort: backend
+      protocol: TCP
