@@ -3,6 +3,20 @@ name: Build
 on:
   push:
     branches: [main]
+    paths:
+      - "src/**"
+      - "src-tauri/**"
+      - "scripts/**"
+      - "package.json"
+      - "package-lock.json"
+      - "tsconfig.json"
+      - "vite.config.ts"
+      - "vitest.config.ts"
+      - "index.html"
+      - "postcss.config.js"
+      - "tailwind.config.js"
+      - "run"
+      - "run.cmd"
 
 permissions:
   contents: write
