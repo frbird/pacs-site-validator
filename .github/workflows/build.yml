@@ -5,15 +5,33 @@ on:
     branches: [main]
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: build-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
+  version:
+    name: Next version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: version
+        name: Increment the minor version
+        run: |
+          set -euo pipefail
+          version="$(node scripts/next-release-version.mjs)"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Next release version is $version"
+
   build:
     name: Build ${{ matrix.name }}
+    needs: version
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -22,9 +40,7 @@ jobs:
           - os: macos-latest
             name: macOS
             artifact: pacs-site-validator-macos
-            path: |
-              src-tauri/target/release/bundle/dmg/*.dmg
-              src-tauri/target/release/bundle/macos/*.app
+            path: src-tauri/target/release/bundle/dmg/*.dmg
           - os: windows-latest
             name: Windows
             artifact: pacs-site-validator-windows
@@ -42,6 +58,8 @@ jobs:
         with:
           workspaces: src-tauri
       - run: npm ci
+      - name: Set the application version
+        run: node scripts/set-app-version.mjs "${{ needs.version.outputs.version }}"
       - name: Build the desktop app
         run: npx tauri build
       - uses: actions/upload-artifact@v4
@@ -49,3 +67,51 @@ jobs:
           name: ${{ matrix.artifact }}
           path: ${{ matrix.path }}
           if-no-files-found: error
+
+  release:
+    name: Publish release
+    needs: [version, build]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: Collect release files
+        run: |
+          set -euo pipefail
+          mkdir -p dist-release
+          find artifacts -type f \( -name '*.dmg' -o -name '*.msi' -o -name '*.exe' \) -exec cp {} dist-release/ \;
+          test "$(find dist-release -type f | wc -l)" -ge 3
+          ls -l dist-release
+      - name: Create the versioned release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          previous="$(git tag --list 'v*' --sort=-v:refname | head -n 1 || true)"
+          notes="$(mktemp)"
+          {
+            echo "Automated build of PACS site validator v${VERSION}."
+            echo
+            echo "Downloads:"
+            echo "- macOS Apple Silicon: the .dmg"
+            echo "- Windows: the .exe installer or the .msi"
+            echo
+            echo "These builds are unsigned. macOS Gatekeeper or Windows SmartScreen may warn the first time the application is opened."
+          } > "$notes"
+          args=(release create "v${VERSION}" --title "v${VERSION}" --notes-file "$notes" --latest --target "$GITHUB_SHA")
+          if [ -n "$previous" ]; then
+            args+=(--generate-notes --notes-start-tag "$previous")
+          fi
+          gh "${args[@]}" dist-release/*
+      - name: Move the latest tag to this release
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          git tag -f latest "$GITHUB_SHA"
+          git push -f origin refs/tags/latest
