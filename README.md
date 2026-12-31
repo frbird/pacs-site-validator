@@ -36,10 +36,6 @@ You need:
 - A ZDX cloud path probe for each PACS hostname and port, assigned to this workstation. The tool matches probes by hostname and port.
 - For the optional throughput test, iperf3 3.21 on the workstation `PATH`, and an iperf3 3.21 server on the same network as the PACS servers and published through ZPA.
 
-The desktop application takes these values from the form.
-
-Use a non-production Visage or mock endpoint when you are validating the tool itself. Point the form at the hostnames and ports for that test environment.
-
 ## Get the application
 
 Use a built package on a customer workstation. Keep `./run` and `run.cmd` on a development machine, because those scripts install toolchains and compile the app.
@@ -108,7 +104,7 @@ iperf3 download results use these bands:
 
 ### Common results that need a closer look
 
-- **ZDX returned 403 Not authorized.** The tenant is usually on ZDX Standard. Device, probe, and path data require ZDX Advanced or Advanced Plus. Client Connector can still show ZDX as enabled.
+- **ZDX returned 403 Not authorized.** The tenant is may be on ZDX Standard. Device, probe, and path data require ZDX Advanced or Advanced Plus. Client Connector can still show ZDX as enabled.
 - **ZDX did not list this machine.** Confirm that ZDX is enabled for this workstation and that the device has reported to ZDX.
 - **No ZDX probe for a hostname and port.** Confirm that a cloud path probe targets that exact hostname and port and is assigned to this workstation.
 - **Dedicated App Connectors fails because the group is shared.** The connector group also serves other applications. The App Connector status check is then skipped.
@@ -177,14 +173,3 @@ Run the tests with:
 npm test
 ```
 
-## Continuous integration and releases
-
-Pull requests and pushes to `main` run these checks when application code, tests, or workflow files change:
-
-- A check that no `.env` file is tracked
-- `npm test` and `npm run build`
-- `cargo check` on macOS and Windows
-
-A documentation-only change, such as an edit to `README.md`, skips those checks.
-
-A push to `main` that changes application code then builds the Mac and Windows packages, publishes a GitHub release, and moves the `latest` tag to that commit. Release versions increment the minor number, starting from `v0.1.0`. Documentation-only pushes skip the package build and leave the current release unchanged.
