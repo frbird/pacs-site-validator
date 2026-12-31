@@ -3,6 +3,7 @@ name = "pacs-site-validator"
 version = "0.1.0"
 edition = "2021"
 description = "Portable PACS site validator"
+license = "MIT"
 
 [lib]
 name = "pacs_site_validator"
