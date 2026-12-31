@@ -173,3 +173,9 @@ Run the tests with:
 npm test
 ```
 
+## Security
+
+Report vulnerabilities privately with GitHub private vulnerability reporting.
+See [SECURITY.md](SECURITY.md). Do not open a public issue for a security
+problem.
+
