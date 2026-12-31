@@ -22,7 +22,7 @@ Source and release packages are published at [frbird/pacs-site-validator](https:
 3. Enter the site, Visage hosts, and OneAPI details, then select **Run checks**.
 4. Export the report, then select **Finish and wipe**.
 
-The current release is `v0.2.0`. A merge to `main` that changes application code publishes the next minor version and moves the latest release. Documentation-only merges leave the current release in place.
+That download link always points at the current release. A merge to `main` that changes application code publishes the next patch version. Documentation-only merges leave the current release in place.
 
 ## Before you start
 

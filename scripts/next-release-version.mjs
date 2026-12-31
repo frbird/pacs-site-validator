@@ -15,4 +15,4 @@ const latest = tags
   .sort((left, right) => left[0] - right[0] || left[1] - right[1] || left[2] - right[2])
   .at(-1);
 
-process.stdout.write(`${latest[0]}.${latest[1] + 1}.0\n`);
+process.stdout.write(`${latest[0]}.${latest[1]}.${latest[2] + 1}\n`);
