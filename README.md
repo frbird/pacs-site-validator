@@ -173,3 +173,9 @@ Run the tests with:
 npm test
 ```
 
+## License
+
+The source code is available under the [MIT License](LICENSE). Zscaler names
+and logos are trademarks of Zscaler, Inc. and are not covered by that
+license. See [NOTICE](NOTICE).
+
