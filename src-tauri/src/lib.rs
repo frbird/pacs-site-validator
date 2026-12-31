@@ -7,7 +7,6 @@ use std::net::{TcpStream, ToSocketAddrs};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant, SystemTime};
-use tauri::Manager;
 
 #[derive(Serialize)]
 struct HostSnapshot {
@@ -318,40 +317,8 @@ fn walk_logs(dir: &Path, files: &mut Vec<PathBuf>, depth: u8) {
     }
 }
 
-fn iperf_folder() -> String {
-    let arch = match std::env::consts::ARCH {
-        "aarch64" => "arm64",
-        "x86_64" => "x64",
-        _ => "x64",
-    };
-    let os = if cfg!(windows) { "windows" } else { "darwin" };
-    format!("{os}-{arch}")
-}
-
-fn bundled_iperf_dir(app: &tauri::AppHandle) -> Option<PathBuf> {
-    let folder = iperf_folder();
-    if let Ok(resource) = app.path().resource_dir() {
-        for candidate in [resource.join("iperf").join(&folder), resource.join("resources").join("iperf").join(&folder)] {
-            if candidate.is_dir() {
-                return Some(candidate);
-            }
-        }
-    }
-    let dev = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("resources").join("iperf").join(folder);
-    if dev.is_dir() { Some(dev) } else { None }
-}
-
 fn is_iperf_name(path: &Path) -> bool {
     matches!(path.file_name().and_then(|name| name.to_str()), Some("iperf3") | Some("iperf3.exe"))
-}
-
-fn find_iperf_in_dir(dir: &Path) -> Result<PathBuf, String> {
-    fs::read_dir(dir)
-        .map_err(|error| format!("Could not read {}: {error}", dir.display()))?
-        .flatten()
-        .map(|entry| entry.path())
-        .find(|path| is_iperf_name(path))
-        .ok_or_else(|| format!("No iperf3 binary in {}", dir.display()))
 }
 
 fn find_iperf() -> Option<PathBuf> {
@@ -364,69 +331,6 @@ fn find_iperf() -> Option<PathBuf> {
         }
     }
     None
-}
-
-fn clear_mac_quarantine(path: &Path) {
-    #[cfg(target_os = "macos")]
-    {
-        let _ = Command::new("xattr")
-            .args(["-dr", "com.apple.quarantine"])
-            .arg(path)
-            .status();
-        let _ = Command::new("xattr")
-            .args(["-dr", "com.apple.provenance"])
-            .arg(path)
-            .status();
-    }
-    let _ = path;
-}
-
-fn copy_dir(source: &Path, dest: &Path) -> Result<(), String> {
-    fs::create_dir_all(dest).map_err(|error| error.to_string())?;
-    for entry in fs::read_dir(source).map_err(|error| error.to_string())? {
-        let entry = entry.map_err(|error| error.to_string())?;
-        let target = dest.join(entry.file_name());
-        if entry.path().is_dir() {
-            copy_dir(&entry.path(), &target)?;
-        } else {
-            fs::copy(entry.path(), &target).map_err(|error| error.to_string())?;
-            #[cfg(unix)]
-            {
-                use std::os::unix::fs::PermissionsExt;
-                let _ = fs::set_permissions(&target, fs::Permissions::from_mode(0o755));
-            }
-        }
-    }
-    clear_mac_quarantine(dest);
-    Ok(())
-}
-
-fn verify_iperf_runs(path: &Path) -> Result<String, String> {
-    if !path.is_file() {
-        return Err(format!("iperf3 path is missing: {}", path.display()));
-    }
-    let output = Command::new(path)
-        .arg("--version")
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .output()
-        .map_err(|error| {
-            format!(
-                "Could not execute {}: {error}. On macOS, Gatekeeper may block an unsigned helper — rebuild with npm run fetch-iperf and restart the app.",
-                path.display()
-            )
-        })?;
-    let stdout = String::from_utf8_lossy(&output.stdout).trim().to_string();
-    let stderr = String::from_utf8_lossy(&output.stderr).trim().to_string();
-    if !output.status.success() {
-        return Err(format!(
-            "iperf3 --version failed at {} (exit {:?}): {}",
-            path.display(),
-            output.status.code(),
-            if stderr.is_empty() { stdout } else { stderr }
-        ));
-    }
-    Ok(if stdout.is_empty() { stderr } else { stdout })
 }
 
 fn remove_managed() -> Result<(), String> {
@@ -483,40 +387,6 @@ fn iperf_version() -> Option<String> {
     command_text(path.to_str()?, &["--version"])
 }
 
-/// Resolve a runnable iperf 3.21 binary.
-/// On macOS/Linux, run the bundled binary in place (avoid temp copies that Gatekeeper blocks).
-/// On Windows, stage into a temp dir so Cygwin DLLs sit beside iperf3.exe.
-#[tauri::command]
-fn stage_iperf(app: tauri::AppHandle) -> Result<String, String> {
-    let source = bundled_iperf_dir(&app).ok_or_else(|| {
-        format!(
-            "Bundled iperf 3.21 was not found for {}. Run npm run fetch-iperf on a Mac, or place the Windows Cygwin 3.21 files under resources/iperf/windows-x64/.",
-            iperf_folder()
-        )
-    })?;
-
-    let binary = if cfg!(windows) {
-        let dest = managed_dir();
-        if dest.exists() {
-            fs::remove_dir_all(&dest).map_err(|error| error.to_string())?;
-        }
-        copy_dir(&source, &dest)?;
-        find_iperf_in_dir(&dest)?
-    } else {
-        find_iperf_in_dir(&source)?
-    };
-
-    let version = verify_iperf_runs(&binary)?;
-    if !version.to_lowercase().contains("iperf 3.21") && !version.contains("3.21") {
-        return Err(format!(
-            "Resolved iperf at {} but version was not 3.21: {}",
-            binary.display(),
-            version.chars().take(120).collect::<String>()
-        ));
-    }
-    Ok(binary.display().to_string())
-}
-
 #[tauri::command]
 fn run_iperf(binary: String, args: Vec<String>) -> Result<CommandOutput, String> {
     let program = if binary.is_empty() {
@@ -540,7 +410,7 @@ fn run_iperf(binary: String, args: Vec<String>) -> Result<CommandOutput, String>
         .spawn()
         .map_err(|error| {
             format!(
-                "Failed to start {}: {error}. If this is the bundled helper on macOS, Gatekeeper may be blocking it — run npm run fetch-iperf and relaunch.",
+                "Failed to start {}: {error}. Confirm iperf3 3.21 is installed and on PATH.",
                 program.display()
             )
         })?;
@@ -697,7 +567,6 @@ pub fn run() {
             cleanup_managed_iperf,
             remove_staged_iperf,
             iperf_version,
-            stage_iperf,
             run_iperf,
             tcp_rtt,
             save_text,

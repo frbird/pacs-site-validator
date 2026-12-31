@@ -9,8 +9,7 @@
     "test": "vitest run",
     "app": "node scripts/launch.mjs",
     "build:app": "node scripts/launch.mjs --build",
-    "tauri": "tauri",
-    "fetch-iperf": "node scripts/fetch-iperf.mjs"
+    "tauri": "tauri"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.8.0",

@@ -10,35 +10,35 @@ import {
 
 describe("ZDX device serial matching", () => {
   it("hashes the local serial the way ZDX stores hw_serial", async () => {
-    expect(await hashHardwareSerial("QQVCKK9F2F")).toBe(
-      "8abae07e56216abb26720ebe972d5d4301c5c8394d5bfdcd38159cc36c2e9e94",
+    expect(await hashHardwareSerial("EXAMPLESERIAL")).toBe(
+      "3a9755532b27fbd344c89c790fbc5bf4c590a07690972086f9a05e118375b55a",
     );
   });
 
   it("reads hardware.hw_serial from device detail", () => {
     expect(
       serialFromDeviceDetail({
-        id: 168477433,
-        hardware: { hw_serial: "8abae07e56216abb26720ebe972d5d4301c5c8394d5bfdcd38159cc36c2e9e94" },
+        id: 1001,
+        hardware: { hw_serial: "3a9755532b27fbd344c89c790fbc5bf4c590a07690972086f9a05e118375b55a" },
       }),
-    ).toBe("8abae07e56216abb26720ebe972d5d4301c5c8394d5bfdcd38159cc36c2e9e94");
+    ).toBe("3a9755532b27fbd344c89c790fbc5bf4c590a07690972086f9a05e118375b55a");
   });
 
   it("resolves by serial when the list name is not the hostname", async () => {
     const devices = devicesFromPayload({
-      devices: [{ id: 168477433, name: "Disabled(Mac14,9...)", userid: 1 }],
+      devices: [{ id: 1001, name: "Disabled(reader...)", userid: 1 }],
     });
     const resolved = await resolveZdxDevice(devices, {
-      hostname: "Mac.user.home-dal.castletx.net",
-      hardwareSerial: "QQVCKK9F2F",
+      hostname: "reader.example.com",
+      hardwareSerial: "EXAMPLESERIAL",
       getDevice: async () => ({
-        id: 168477433,
-        name: "Disabled(Mac14,9...)",
-        hardware: { hw_serial: "8abae07e56216abb26720ebe972d5d4301c5c8394d5bfdcd38159cc36c2e9e94" },
+        id: 1001,
+        name: "Disabled(reader...)",
+        hardware: { hw_serial: "3a9755532b27fbd344c89c790fbc5bf4c590a07690972086f9a05e118375b55a" },
       }),
     });
     expect(resolved?.match).toBe("serial");
-    expect(resolved?.device.id).toBe("168477433");
+    expect(resolved?.device.id).toBe("1001");
   });
 
   it("falls back to hostname when serial is missing", async () => {

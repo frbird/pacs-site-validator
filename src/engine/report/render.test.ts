@@ -43,7 +43,7 @@ describe("reportHtml", () => {
           title: "Dedicated App Connectors",
           status: "fail",
           summary:
-            "HomeLab-ESX: shared with Castle-esx01, imprivata, 1 connector(s); Home-LBB-K8s: shared with kubectl API, 2 connector(s)",
+            "PACS connectors: shared with file-share, 1 connector(s); Backup connectors: shared with kubectl API, 2 connector(s)",
           evidence: [],
         },
       ],
@@ -55,8 +55,8 @@ describe("reportHtml", () => {
     expect(html).toContain("--zscaler: #00a3e0");
     expect(html).toContain('class="badge fail"');
     expect(html).toContain("summary-list");
-    expect(html).toContain("<li>HomeLab-ESX:");
-    expect(html).toContain("<li>Home-LBB-K8s:");
+    expect(html).toContain("<li>PACS connectors:");
+    expect(html).toContain("<li>Backup connectors:");
     expect(html).not.toContain("super-secret-value");
   });
 });
