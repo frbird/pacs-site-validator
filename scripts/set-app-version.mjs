@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 
 const version = process.argv[2] ?? "";
 if (!/^\d+\.\d+\.\d+$/.test(version)) {
-  throw new Error(`Expected a version like 0.2.0, received "${version}".`);
+  throw new Error(`Expected a version like 0.3.1, received "${version}".`);
 }
 
 function writeJson(path, update) {

@@ -38,7 +38,7 @@ jobs:
         with:
           fetch-depth: 0
       - id: version
-        name: Increment the minor version
+        name: Increment the patch version
         run: |
           set -euo pipefail
           version="$(node scripts/next-release-version.mjs)"
