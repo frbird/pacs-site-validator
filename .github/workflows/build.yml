@@ -19,7 +19,7 @@ on:
       - "run.cmd"
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: build-${{ github.ref }}
@@ -29,6 +29,8 @@ jobs:
   version:
     name: Next version
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
@@ -46,6 +48,8 @@ jobs:
   build:
     name: Build ${{ matrix.name }}
     needs: version
+    permissions:
+      contents: read
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -86,6 +90,8 @@ jobs:
     name: Publish release
     needs: [version, build]
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -122,10 +128,3 @@ jobs:
             args+=(--generate-notes --notes-start-tag "$previous")
           fi
           gh "${args[@]}" dist-release/*
-      - name: Move the latest tag to this release
-        env:
-          VERSION: ${{ needs.version.outputs.version }}
-        run: |
-          set -euo pipefail
-          git tag -f latest "$GITHUB_SHA"
-          git push -f origin refs/tags/latest
