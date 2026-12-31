@@ -51,6 +51,22 @@ The published Mac package is Apple Silicon. Build from source on an Intel Mac.
 
 The builds are unsigned. macOS Gatekeeper or Windows SmartScreen may warn when the application is opened for the first time. Allow the application to open, then continue.
 
+Each release includes a `SHA256SUMS` file with the SHA-256 hash of every package. Download that file with the package and check the hash before you open the installer. If you downloaded only one package, hash that file and compare it with the matching line in `SHA256SUMS`.
+
+On a Mac:
+
+```bash
+shasum -a 256 PACS.Site.Validator_aarch64.dmg
+```
+
+On Windows PowerShell:
+
+```powershell
+Get-FileHash .\PACS.Site.Validator_x64-setup.exe -Algorithm SHA256
+```
+
+Use the actual downloaded file name in those commands. If every package from the release is in the same folder as `SHA256SUMS`, a Mac can also run `shasum -a 256 -c SHA256SUMS`.
+
 On a Mac, open the `.dmg` and copy **PACS Site Validator** to Applications or to a folder on the workstation. On Windows, run the installer. The application runs as a desktop window and leaves no service behind.
 
 ### Throughput client
