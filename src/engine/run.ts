@@ -59,20 +59,20 @@ async function runIperfCheck(input: RunInput, io: RunIo): Promise<CheckResult> {
     return check("iperf", "iperf3 download", "skipped", "The optional throughput test was left off.");
   }
   const iperfPlan = planIperf(io.iperfVersionOutput);
-  let binary: string | null = null;
   const evidence = [
     `found=${iperfPlan.presence}`,
     `version=${iperfPlan.foundVersion ?? "none"}`,
-    `use_bundled=${iperfPlan.useStaged}`,
+    "binary=PATH",
     `target=${input.iperfHost.trim()}:${input.iperfPort}`,
   ];
+  if (iperfPlan.presence !== "compliant") {
+    const summary =
+      iperfPlan.presence === "absent"
+        ? "iperf3 3.21 was not found on PATH."
+        : `iperf3 on PATH is ${iperfPlan.foundVersion}; this check requires 3.21.`;
+    return check("iperf", "iperf3 download", "fail", summary, evidence);
+  }
   try {
-    if (iperfPlan.useStaged) {
-      binary = await io.stageIperf();
-      evidence.push(`binary=${binary}`);
-    } else {
-      evidence.push("binary=PATH");
-    }
     const args = iperfArgs(input.iperfHost.trim(), input.iperfPort);
     evidence.push(`args=${args.join(" ")}`);
 
@@ -80,7 +80,7 @@ async function runIperfCheck(input: RunInput, io: RunIo): Promise<CheckResult> {
     let lastDetail = "no iperf output";
     let lastCode = 1;
     for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
-      const ran = await io.runIperf(binary ?? "", args);
+      const ran = await io.runIperf("", args);
       lastCode = ran.code;
       const metrics = parseIperfJson(ran.stdout);
       if (metrics.mbps !== null) {
@@ -121,10 +121,6 @@ async function runIperfCheck(input: RunInput, io: RunIo): Promise<CheckResult> {
   } catch (error) {
     const message = invokeErrorMessage(error, "iperf3 failed");
     return check("iperf", "iperf3 download", "fail", message, evidence);
-  } finally {
-    if (iperfPlan.finish === "remove-staged") {
-      await io.removeStagedIperf();
-    }
   }
 }
 

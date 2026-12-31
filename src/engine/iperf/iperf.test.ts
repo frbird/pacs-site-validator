@@ -74,12 +74,7 @@ describe("iperf scoring", () => {
         return [12, 11, 13];
       },
       api: null,
-      iperfVersionOutput: null,
-      stageIperf: async () => {
-        order.push("stage");
-        return "/tmp/iperf3";
-      },
-      removeStagedIperf: async () => undefined,
+      iperfVersionOutput: "iperf 3.21",
       runIperf: async () => {
         order.push("iperf");
         return {
@@ -93,16 +88,15 @@ describe("iperf scoring", () => {
       },
     };
     const report = await runValidation(input, io);
-    expect(order[0]).toBe("stage");
-    expect(order[1]).toBe("iperf");
+    expect(order[0]).toBe("iperf");
     expect(order.filter((step) => step === "rtt")).toHaveLength(1);
     expect(report.checks.find((item) => item.id === "iperf")?.status).toBe("pass");
   });
 
-  it("stages a missing or non-3.21 client and leaves a compliant one", () => {
-    expect(planIperf(null)).toMatchObject({ presence: "absent", useStaged: true, finish: "remove-staged" });
-    expect(planIperf("iperf 3.16 (cJSON)")).toMatchObject({ presence: "other", useStaged: true, finish: "remove-staged" });
-    expect(planIperf("iperf 3.21")).toMatchObject({ presence: "compliant", useStaged: false, finish: "leave" });
+  it("requires iperf 3.21 on PATH", () => {
+    expect(planIperf(null)).toMatchObject({ presence: "absent" });
+    expect(planIperf("iperf 3.16 (cJSON)")).toMatchObject({ presence: "other", foundVersion: "3.16" });
+    expect(planIperf("iperf 3.21")).toMatchObject({ presence: "compliant", foundVersion: "3.21" });
   });
 
   it("skips a disabled test and does not record a direct-path ratio", async () => {
@@ -128,8 +122,6 @@ describe("iperf scoring", () => {
       tcpRtt: async () => [],
       api: null,
       iperfVersionOutput: null,
-      stageIperf: async () => "",
-      removeStagedIperf: async () => undefined,
       runIperf: async () => ({ code: 0, stdout: "", stderr: "" }),
     };
     const report = await runValidation(input, io);

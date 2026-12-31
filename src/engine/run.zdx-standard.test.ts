@@ -11,7 +11,7 @@ function baseInput(): RunInput {
     vanityDomain: "example",
     clientId: "client",
     clientSecret: "super-secret-value",
-    customerId: "72063831404183552",
+    customerId: "1234567890",
     cloud: "",
     iperfEnabled: false,
     iperfHost: "",
@@ -30,8 +30,6 @@ function ioWithApi(api: ZscalerApi): RunIo {
     tcpRtt: async () => [12, 11, 13],
     api,
     iperfVersionOutput: null,
-    stageIperf: async () => "",
-    removeStagedIperf: async () => undefined,
     runIperf: async () => ({ code: 0, stdout: "", stderr: "" }),
   };
 }

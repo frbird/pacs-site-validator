@@ -30,7 +30,7 @@ const HELP = {
     "How many Visage render servers this site uses. One FQDN field appears per render server. Default port is 6100; change it if the site uses a custom port.",
   visageBackend: "Visage backend server FQDN. Default port is TCP 443; change it if needed.",
   iperf:
-    "Optional throughput check. Requires an iperf3 server on the same network as the PACS servers, published through ZPA. The tool always runs a reverse download (server sends to this workstation). Leave this off if no iperf3 server is available.",
+    "Optional throughput check. Requires iperf3 3.21 on PATH and an iperf3 server on the same network as the PACS servers, published through ZPA. The tool always runs a reverse download (server sends to this workstation). Leave this off if no iperf3 server is available.",
   iperfHost:
     "ZPA FQDN of the customer iperf3 server near the PACS system. Example: iperf-pacs.customer.com. There is no direct-to-server path outside ZPA.",
   iperfPort: "iperf3 listen port on that server. Default 5201.",

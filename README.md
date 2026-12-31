@@ -13,7 +13,7 @@ It reports on:
 
 Visage is supported. Fuji Synapse and Sectra are listed in the app as coming soon.
 
-The source lives in the private repository [frbird/pacs-site-validator](https://github.com/frbird/pacs-site-validator). Download and clone access require a GitHub account that can read that repository.
+Source and release packages are published at [frbird/pacs-site-validator](https://github.com/frbird/pacs-site-validator).
 
 ## Quick start
 
@@ -34,9 +34,11 @@ You need:
 - A OneAPI client for the customer tenant, created in ZIdentity, with read access to ZDX and ZPA. Have the vanity domain, client ID, client secret, and ZPA customer ID ready.
 - ZDX Advanced or Advanced Plus if you want the ZDX device, probe, and cloud path results. ZDX Standard does not provide those APIs.
 - A ZDX cloud path probe for each PACS hostname and port, assigned to this workstation. The tool matches probes by hostname and port.
-- For the optional throughput test, an iperf3 3.21 server on the same network as the PACS servers and published through ZPA.
+- For the optional throughput test, iperf3 3.21 on the workstation `PATH`, and an iperf3 3.21 server on the same network as the PACS servers and published through ZPA.
 
-The desktop application takes these values from the form. It does not read a `.env` file.
+The desktop application takes these values from the form.
+
+Use a non-production Visage or mock endpoint when you are validating the tool itself. Point the form at the hostnames and ports for that test environment.
 
 ## Get the application
 
@@ -57,9 +59,7 @@ On a Mac, open the `.dmg` and copy **PACS Site Validator** to Applications or to
 
 ### Throughput client
 
-The Apple Silicon package includes the iperf 3.21 client used by the optional throughput test.
-
-The Windows package uses iperf 3.21 already on `PATH`. Confirm that `iperf3 --version` reports `3.21` on the workstation before you enable the throughput test. Other checks still run when that client is missing.
+The optional throughput test uses iperf3 3.21 already installed on the workstation. Confirm that `iperf3 --version` reports `3.21` before you enable the test. Other checks still run when that client is missing.
 
 ## Run a validation
 
@@ -113,7 +113,7 @@ iperf3 download results use these bands:
 - **No ZDX probe for a hostname and port.** Confirm that a cloud path probe targets that exact hostname and port and is assigned to this workstation.
 - **Dedicated App Connectors fails because the group is shared.** The connector group also serves other applications. The App Connector status check is then skipped.
 - **iperf3 reports that the control socket closed unexpectedly.** iperf3 accepts one client at a time. Confirm that another test is idle on the server, then run the checks again.
-- **The throughput test cannot start on Windows.** Confirm that iperf 3.21 is on `PATH`.
+- **The throughput test cannot start.** Confirm that iperf 3.21 is on `PATH`.
 
 ## Export the report
 
@@ -130,9 +130,9 @@ Exported reports omit the OneAPI client secret.
 
 ## Finish the visit
 
-Select **Finish and wipe** when you are done. It clears the form, removes the iperf3 copy that the application placed on the workstation for the test, and closes the application.
+Select **Finish and wipe** when you are done. It clears the form and closes the application.
 
-OneAPI credentials stay in memory while the application is open. They are discarded when the application closes. Reports you exported remain where you saved them. An iperf3 3.21 installation that was already on the workstation stays in place.
+OneAPI credentials stay in memory while the application is open. They are discarded when the application closes. Reports you exported remain where you saved them.
 
 ## Building from source
 
@@ -171,10 +171,6 @@ The build is written under `src-tauri/target/release/bundle/`:
 | macOS | `PACS Site Validator.app` and a `.dmg` |
 | Windows | `.msi` and `.exe` installers |
 
-On a Mac, `npm run fetch-iperf` builds the iperf 3.21 client if it is missing. That script builds for the Mac you run it on, so an Intel Mac produces `darwin-x64`.
-
-For a Windows package that can stage the throughput client, place the Cygwin iperf 3.21 `iperf3.exe` and its `cyg*.dll` files in `src-tauri/resources/iperf/windows-x64/` before you build.
-
 Run the tests with:
 
 ```bash
@@ -192,14 +188,3 @@ Pull requests and pushes to `main` run these checks when application code, tests
 A documentation-only change, such as an edit to `README.md`, skips those checks.
 
 A push to `main` that changes application code then builds the Mac and Windows packages, publishes a GitHub release, and moves the `latest` tag to that commit. Release versions increment the minor number, starting from `v0.1.0`. Documentation-only pushes skip the package build and leave the current release unchanged.
-
-## Lab Visage endpoints
-
-The lab mock in `k8s/visage-mock.yaml` listens on `pacs-test.castletx.net`:
-
-| Role | Hostname | Port |
-| --- | --- | --- |
-| Render server | `pacs-test.castletx.net` | 6100 |
-| Backend server | `pacs-test.castletx.net` | 443 |
-
-To recreate the mock, apply `k8s/visage-mock.yaml` to the lab cluster. The scripts `k8s/provision-zpa-pacs-test.py` and `k8s/provision-zpa-pacs-test-server.py` recreate the related ZPA objects.

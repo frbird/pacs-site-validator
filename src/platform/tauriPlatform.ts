@@ -57,14 +57,6 @@ export async function executeRun(input: RunInput): Promise<SiteReport> {
     tcpRtt: (host, port) => invoke<number[]>("tcp_rtt", { host, port, samples: 10 }),
     api: client ? zscalerApi(client, input.customerId.trim()) : null,
     iperfVersionOutput: await invoke<string | null>("iperf_version"),
-    stageIperf: async () => {
-      try {
-        return await invoke<string>("stage_iperf");
-      } catch (error) {
-        throw new Error(invokeErrorMessage(error, "Could not resolve the bundled iperf3 binary."));
-      }
-    },
-    removeStagedIperf: () => invoke("remove_staged_iperf"),
     runIperf: async (binary, args) => {
       try {
         return await invoke("run_iperf", { binary, args });

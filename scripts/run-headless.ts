@@ -127,12 +127,6 @@ function tcpRtt(host: string, port: number, samples = 10): number[] {
   return results;
 }
 
-function findBundledIperf(): string | null {
-  const arch = process.arch === "arm64" ? "arm64" : "x64";
-  const candidate = join(root, "src-tauri", "resources", "iperf", `darwin-${arch}`, "iperf3");
-  return existsSync(candidate) ? candidate : null;
-}
-
 function pathIperfVersion(): string | null {
   const which = spawnSync("iperf3", ["--version"], { encoding: "utf8" });
   if (which.status === 0) {
@@ -193,7 +187,6 @@ async function main(): Promise<void> {
     async (url, headers) => readBody(await fetch(url, { headers })),
   );
 
-  const bundled = findBundledIperf();
   const io: RunIo = {
     os: process.platform === "darwin" ? "darwin" : process.platform === "win32" ? "win32" : "linux",
     hostname: osHostname(),
@@ -204,19 +197,7 @@ async function main(): Promise<void> {
     zdxProbeLog: localZdxProbeLog(),
     tcpRtt: async (host, port) => tcpRtt(host, port),
     api: zscalerApi(client, input.customerId),
-    // Only PATH counts as installed; bundled is resolved via stageIperf.
     iperfVersionOutput: pathIperfVersion(),
-    stageIperf: async () => {
-      if (!bundled) {
-        throw new Error("Bundled iperf3 not found under src-tauri/resources/iperf/darwin-*");
-      }
-      const probe = spawnSync(bundled, ["--version"], { encoding: "utf8" });
-      if (probe.status !== 0) {
-        throw new Error(`Bundled iperf3 failed --version: ${probe.stderr || probe.stdout || "no output"}`);
-      }
-      return bundled;
-    },
-    removeStagedIperf: async () => undefined,
     runIperf: async (binary, args) => {
       const program = binary || "iperf3";
       const ran = spawnSync(program, args, {

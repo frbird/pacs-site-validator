@@ -13,7 +13,5 @@ export interface RunIo {
   tcpRtt: (host: string, port: number) => Promise<number[]>;
   api: ZscalerApi | null;
   iperfVersionOutput: string | null;
-  stageIperf: () => Promise<string>;
-  removeStagedIperf: () => Promise<void>;
   runIperf: (binary: string, args: string[]) => Promise<{ code: number; stdout: string; stderr: string }>;
 }

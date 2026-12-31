@@ -1,7 +1,7 @@
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { delimiter, join } from "node:path";
-import { homedir, platform, arch } from "node:os";
+import { homedir, platform } from "node:os";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
@@ -51,17 +51,6 @@ function installRust() {
   env.PATH = `${cargoHome}${delimiter}${env.PATH}`;
 }
 
-function bundledIperf() {
-  const cpu = arch() === "arm64" ? "arm64" : "x64";
-  if (platform() === "win32") {
-    return join(root, "src-tauri", "resources", "iperf", "windows-x64", "iperf3.exe");
-  }
-  if (platform() === "darwin") {
-    return join(root, "src-tauri", "resources", "iperf", `darwin-${cpu}`, "iperf3");
-  }
-  return null;
-}
-
 if (!existsSync(join(root, "node_modules", "@tauri-apps", "cli"))) {
   console.log("Installing npm packages.");
   run("npm", ["install"]);
@@ -73,16 +62,6 @@ if (!cargoReady()) {
 if (!cargoReady()) {
   console.error("Rust is installed, but cargo metadata still failed. Open a new terminal and run this script again.");
   process.exit(1);
-}
-
-const iperf = bundledIperf();
-if (iperf && !existsSync(iperf)) {
-  if (platform() === "darwin") {
-    console.log("Building the iperf 3.21 client for this Mac.");
-    run("node", ["scripts/fetch-iperf.mjs"]);
-  } else {
-    console.log(`iperf 3.21 is not bundled at ${iperf}. Throughput staging will fail until that folder is filled. Other checks still run.`);
-  }
 }
 
 if (checkOnly) {
