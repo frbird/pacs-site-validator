@@ -17,6 +17,7 @@ on:
       - "tailwind.config.js"
       - "run"
       - "run.cmd"
+      - ".github/workflows/build.yml"
 
 permissions:
   contents: read
@@ -106,6 +107,14 @@ jobs:
           find artifacts -type f \( -name '*.dmg' -o -name '*.msi' -o -name '*.exe' \) -exec cp {} dist-release/ \;
           test "$(find dist-release -type f | wc -l)" -ge 3
           ls -l dist-release
+      - name: Write SHA-256 checksums
+        run: |
+          set -euo pipefail
+          (
+            cd dist-release
+            sha256sum -- * > SHA256SUMS
+          )
+          cat dist-release/SHA256SUMS
       - name: Create the versioned release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -122,6 +131,8 @@ jobs:
             echo "- Windows: the .exe installer or the .msi"
             echo
             echo "These builds are unsigned. macOS Gatekeeper or Windows SmartScreen may warn the first time the application is opened."
+            echo
+            echo "Verify the download with the SHA256SUMS file from this release."
           } > "$notes"
           args=(release create "v${VERSION}" --title "v${VERSION}" --notes-file "$notes" --latest --target "$GITHUB_SHA")
           if [ -n "$previous" ]; then
